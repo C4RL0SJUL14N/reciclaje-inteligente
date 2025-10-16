@@ -37,9 +37,10 @@ class RecyclingApp:
 
         self.image_map = {
             "Carton o Papel": ("carton.png", "cartontxt.png"),
-            "Vidrio": ("vidrio.png", "vidriotxt.png"),
+            "Metal": ("metal.png", "metaltxt.png"),
             "Plastico": ("plastico.png", "plasticotxt.png"),
-            "Riesgo Biologico": ("medical.png", "medicaltxt.png")
+            "Riesgo Biologico": ("medical.png", "medicaltxt.png"),
+            "Vidrio": ("vidrio.png", "vidriotxt.png")
         }
 
         self.bg_image_path = os.path.join(SETUP_DIR, "Canva.png")
