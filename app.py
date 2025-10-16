@@ -104,6 +104,8 @@ class RecyclingApp:
 
     def on_closing(self):
         """Maneja el cierre de la aplicación."""
+        if hasattr(self, 'countdown_job'):
+            self.root.after_cancel(self.countdown_job)
         if self.serial_connection and self.serial_connection.is_open:
             self.serial_connection.close()
             print("Conexión serial con Arduino cerrada.")
@@ -125,6 +127,11 @@ class RecyclingApp:
 
     def setup_main_screen(self):
         """Configura la pantalla de bienvenida."""
+        # Cancelar la cuenta atrás si está en curso
+        if hasattr(self, 'countdown_job'):
+            self.root.after_cancel(self.countdown_job)
+            delattr(self, 'countdown_job')
+
         self.clear_canvas()
         pil_img = Image.open(self.bg_image_path)
         pil_img = pil_img.resize((WINDOW_WIDTH, WINDOW_HEIGHT), Image.Resampling.LANCZOS)
@@ -219,7 +226,7 @@ class RecyclingApp:
             self.setup_main_screen()
 
     def display_results(self, category):
-        """Muestra la pantalla de resultados con el nuevo diseño."""
+        """Muestra la pantalla de resultados y programa un reinicio automático."""
         self.send_to_arduino(category)
         self.clear_canvas()
         # Redibujar el fondo
@@ -244,8 +251,29 @@ class RecyclingApp:
         self.canvas.create_image(995, 310, anchor=tk.NW, image=self.txt_img_tk)
 
         # Botón de reinicio
-        self.reset_button = Button(self.root, text="Reiniciar", command=self.setup_main_screen, font=("Arial", 14, "bold"), bg="#f44336", fg="white")
+        self.reset_button = Button(self.root, text="Reiniciar Ahora", command=self.setup_main_screen, font=("Arial", 14, "bold"), bg="#f44336", fg="white")
         self.canvas.create_window(WINDOW_WIDTH / 2, WINDOW_HEIGHT - 70, window=self.reset_button)
+
+        # Iniciar el temporizador para el reinicio automático
+        self.start_auto_reset_countdown(30)
+
+    def start_auto_reset_countdown(self, seconds):
+        """Inicia la cuenta atrás para reiniciar la aplicación a la pantalla principal."""
+        self.countdown_seconds = seconds
+        # Etiqueta para la cuenta atrás
+        self.countdown_label = Label(self.root, text=f"Reinicio automático en {self.countdown_seconds}s", font=("Arial", 12), bg="#212121", fg="white")
+        self.canvas.create_window(WINDOW_WIDTH / 2, WINDOW_HEIGHT - 110, window=self.countdown_label)
+        
+        self.update_countdown()
+
+    def update_countdown(self):
+        """Actualiza la etiqueta de la cuenta atrás cada segundo."""
+        if self.countdown_seconds > 0:
+            self.countdown_label.config(text=f"Reinicio automático en {self.countdown_seconds}s")
+            self.countdown_seconds -= 1
+            self.countdown_job = self.root.after(1000, self.update_countdown)
+        else:
+            self.setup_main_screen()
 
     def show_loading_screen(self):
         """Muestra un mensaje de 'Clasificando...'"""
